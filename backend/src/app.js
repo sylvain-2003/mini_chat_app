@@ -1,24 +1,31 @@
+import express from "express";
+import cors from "cors";
 
-const express = require("express");
-const cors = require("cors");
-
-const authRoutes = require("./routes/auth.routes");
-const conversationRoutes = require("./routes/conversation.routes");
-const messageRoutes = require("./routes/message.routes");
+import authRoutes from "./routes/auth.routes.js";
+import userRoutes from "./routes/user.routes.js";
+import conversationRoutes from "./routes/conversation.routes.js";
+import messageRoutes from "./routes/message.routes.js";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true
+}));
+
 app.use(express.json());
 
+app.get("/", (req, res) => {
+    res.json({
+        success: true,
+        message: "API Mini Chat opérationnelle !"
+    });
+});
+
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/conversations", conversationRoutes);
 app.use("/api/messages", messageRoutes);
 
-app.get("/", (req, res) => {
-  res.json({
-    message: "API Mini Chat operationnelle"
-  });
-});
-
-module.exports = app;
+export default app;
