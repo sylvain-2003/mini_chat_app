@@ -1,6 +1,5 @@
 
 import "dotenv/config";
-
 import http from "http";
 import { Server } from "socket.io";
 
@@ -19,19 +18,16 @@ const io = new Server(server, {
     }
 });
 
-// Rendre Socket.IO accessible dans les contrôleurs
 app.set("io", io);
 
-// Connexion des utilisateurs
 io.on("connection", (socket) => {
-    console.log("Un utilisateur est connecté :", socket.id);
+    console.log("Utilisateur connecté :", socket.id);
 
     socket.on("disconnect", () => {
         console.log("Utilisateur déconnecté :", socket.id);
     });
 });
 
-// Démarrage du serveur
 async function startServer() {
     const connected = await testConnection();
 
