@@ -1,4 +1,4 @@
-
+﻿
 {
   "name": "backend",
   "version": "1.0.0",
@@ -12,7 +12,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -24,3 +24,4 @@
     "nodemon": "^3.1.14"
   }
 }
+

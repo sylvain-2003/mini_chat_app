@@ -1,11 +1,10 @@
-
-const { db } = require("../config/db");
+import { db } from "../config/db.js";
 
 // ========================================
 // 1. AFFICHER LES CONVERSATIONS D'UN USER
 // ========================================
 
-exports.getConversations = async (req, res) => {
+export async function getConversations(req, res) {
   try {
     const userId = Number(req.params.userId);
 
@@ -85,18 +84,20 @@ exports.getConversations = async (req, res) => {
       message: "Erreur lors de la récupération des conversations."
     });
   }
-};
+}
 
 
 // ========================================
 // 2. CREER OU RETROUVER UNE CONVERSATION
 // ========================================
 
-exports.createConversation = async (req, res) => {
-  const connection = await db.getConnection();
+export async function createConversation(req, res) {
+  let connection;
 
   try {
-    const { userId, otherUserId } = req.body;
+    connection = await db.getConnection();
+
+    const { userId, otherUserId } = req.body || {};
 
     const firstUserId = Number(userId);
     const secondUserId = Number(otherUserId);
@@ -209,7 +210,9 @@ exports.createConversation = async (req, res) => {
     });
 
   } catch (error) {
-    await connection.rollback();
+    if (connection) {
+      await connection.rollback();
+    }
 
     console.error("Erreur createConversation :", error);
 
@@ -219,6 +222,8 @@ exports.createConversation = async (req, res) => {
     });
 
   } finally {
-    connection.release();
+    if (connection) {
+      connection.release();
+    }
   }
-};
+}

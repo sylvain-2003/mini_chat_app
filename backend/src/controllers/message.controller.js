@@ -1,17 +1,15 @@
 
-const { db } = require("../config/db");
-
+import { db } from "../config/db.js";
 
 // ========================================
 // 1. RECUPERER TOUS LES MESSAGES
 // ========================================
 
-exports.getMessages = async (req, res) => {
+export async function getMessages(req, res) {
   try {
     const conversationId = Number(req.params.conversationId);
     const userId = Number(req.query.userId);
 
-    // Vérifier les identifiants
     if (
       !Number.isInteger(conversationId) ||
       conversationId <= 0 ||
@@ -24,7 +22,6 @@ exports.getMessages = async (req, res) => {
       });
     }
 
-    // Vérifier que l'utilisateur appartient à la conversation
     const [participant] = await db.execute(
       `SELECT id
        FROM conversation_participants
@@ -40,7 +37,6 @@ exports.getMessages = async (req, res) => {
       });
     }
 
-    // Récupérer les messages
     const [messages] = await db.execute(
       `SELECT
         m.id,
@@ -49,14 +45,9 @@ exports.getMessages = async (req, res) => {
         m.content,
         m.created_at,
         u.name AS sender_name
-
        FROM messages m
-
-       INNER JOIN users u
-         ON u.id = m.sender_id
-
+       INNER JOIN users u ON u.id = m.sender_id
        WHERE m.conversation_id = ?
-
        ORDER BY m.created_at ASC, m.id ASC`,
       [conversationId]
     );
@@ -75,21 +66,19 @@ exports.getMessages = async (req, res) => {
       message: "Erreur lors de la récupération des messages."
     });
   }
-};
-
+}
 
 // ========================================
 // 2. ENVOYER UN MESSAGE
 // ========================================
 
-exports.sendMessage = async (req, res) => {
+export async function sendMessage(req, res) {
   try {
     const { conversationId, senderId, content } = req.body;
 
     const idConversation = Number(conversationId);
     const idSender = Number(senderId);
 
-    // Vérifier les champs
     if (
       !Number.isInteger(idConversation) ||
       idConversation <= 0 ||
@@ -113,7 +102,6 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    // Vérifier que l'expéditeur participe à la conversation
     const [participant] = await db.execute(
       `SELECT id
        FROM conversation_participants
@@ -129,7 +117,6 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    // Enregistrer le message dans MySQL
     const [result] = await db.execute(
       `INSERT INTO messages
        (conversation_id, sender_id, content)
@@ -137,7 +124,6 @@ exports.sendMessage = async (req, res) => {
       [idConversation, idSender, cleanContent]
     );
 
-    // Récupérer le message enregistré
     const [messages] = await db.execute(
       `SELECT
         m.id,
@@ -146,30 +132,21 @@ exports.sendMessage = async (req, res) => {
         m.content,
         m.created_at,
         u.name AS sender_name
-
        FROM messages m
-
-       INNER JOIN users u
-         ON u.id = m.sender_id
-
+       INNER JOIN users u ON u.id = m.sender_id
        WHERE m.id = ?`,
       [result.insertId]
     );
 
     const newMessage = messages[0];
 
-    // Préparer la diffusion en temps réel
-    // Le membre 4 utilisera ces événements Socket.IO
     const io = req.app.get("io");
 
     if (io) {
-      // Diffuser aux participants de la conversation,
-      // sauf aux connexions de l'expéditeur
       io.to(`conversation:${idConversation}`)
         .except(`user:${idSender}`)
         .emit("message:receive", newMessage);
 
-      // Récupérer les autres participants
       const [participants] = await db.execute(
         `SELECT user_id
          FROM conversation_participants
@@ -178,7 +155,6 @@ exports.sendMessage = async (req, res) => {
         [idConversation, idSender]
       );
 
-      // Envoyer une notification à chaque destinataire
       participants.forEach((participant) => {
         io.to(`user:${participant.user_id}`)
           .emit("message:notification", {
@@ -203,4 +179,4 @@ exports.sendMessage = async (req, res) => {
       message: "Erreur lors de l'envoi du message."
     });
   }
-};
+}

@@ -1,17 +1,18 @@
 
-const express = require("express");
+import express from "express";
+
+import {
+    getConversations,
+    createConversation
+} from "../controllers/conversation.controller.js";
 
 const router = express.Router();
 
-const {
-  getConversations,
-  createConversation
-} = require("../controllers/conversation.controller");
-
-// GET : afficher les discussions d'un utilisateur
+// Afficher les discussions d'un utilisateur
 router.get("/:userId", getConversations);
 
-// POST : créer ou retrouver une discussion
+// Créer ou retrouver une discussion
 router.post("/", createConversation);
 
-module.exports = router;
+export default router;
+
