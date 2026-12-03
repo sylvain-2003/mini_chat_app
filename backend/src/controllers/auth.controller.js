@@ -1,24 +1,26 @@
 
 import { db } from "../config/db.js";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 // 1. INSCRIPTION D'UN UTILISATEUR
 export async function register(req, res) {
     try {
-        const { name } = req.body;
+        const { name, password } = req.body;
 
-        if (typeof name !== "string" || !name.trim()) {
+        if (!name?.trim() || !password) {
             return res.status(400).json({
                 success: false,
-                message: "Le nom est obligatoire."
+                message: "Le nom et le mot de passe sont obligatoires."
             });
         }
 
         const cleanName = name.trim();
 
-        if (cleanName.length > 100) {
+        if (cleanName.length > 100 || password.length < 8) {
             return res.status(400).json({
                 success: false,
-                message: "Le nom ne doit pas dépasser 100 caractères."
+                message: "Nom invalide ou mot de passe trop court (8 caractères minimum)."
             });
         }
 
@@ -34,9 +36,11 @@ export async function register(req, res) {
             });
         }
 
+        const hashedPassword = await bcrypt.hash(password, 10);
+
         const [result] = await db.execute(
-            "INSERT INTO users (name) VALUES (?)",
-            [cleanName]
+            "INSERT INTO users (name, password) VALUES (?, ?)",
+            [cleanName, hashedPassword]
         );
 
         return res.status(201).json({
@@ -50,7 +54,6 @@ export async function register(req, res) {
 
     } catch (error) {
         console.error("Erreur inscription :", error);
-
         return res.status(500).json({
             success: false,
             message: "Erreur lors de l'inscription."
@@ -120,6 +123,65 @@ export async function getUser(req, res) {
         return res.status(500).json({
             success: false,
             message: "Erreur lors de la récupération de l'utilisateur."
+        });
+    }
+}
+
+// 4. CONNEXION D'UN UTILISATEUR
+export async function login(req, res) {
+    try {
+        const { name, password } = req.body;
+
+        if (!name?.trim() || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Nom et mot de passe obligatoires."
+            });
+        }
+
+        const [users] = await db.execute(
+            "SELECT id, name, password FROM users WHERE name = ?",
+            [name.trim()]
+        );
+
+        if (users.length === 0) {
+            return res.status(401).json({
+                success: false,
+                message: "Identifiants incorrects."
+            });
+        }
+
+        const user = users[0];
+        const validPassword = await bcrypt.compare(password, user.password);
+
+        if (!validPassword) {
+            return res.status(401).json({
+                success: false,
+                message: "Identifiants incorrects."
+            });
+        }
+
+        const token = jwt.sign(
+            { id: user.id, name: user.name },
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" }
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Connexion réussie !",
+            token,
+            user: {
+                id: user.id,
+                name: user.name
+            }
+        });
+
+    } catch (error) {
+        console.error("Erreur connexion :", error);
+        return res.status(500).json({
+            success: false,
+            message: "Erreur lors de la connexion."
         });
     }
 }
