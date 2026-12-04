@@ -1,4 +1,4 @@
-
+import { initializeChatSocket } from "./sockets/chat.socket.js";
 import "dotenv/config";
 import http from "http";
 import { Server } from "socket.io";
@@ -20,13 +20,7 @@ const io = new Server(server, {
 
 app.set("io", io);
 
-io.on("connection", (socket) => {
-    console.log("Utilisateur connecté :", socket.id);
-
-    socket.on("disconnect", () => {
-        console.log("Utilisateur déconnecté :", socket.id);
-    });
-});
+initializeChatSocket(io);
 
 async function startServer() {
     const connected = await testConnection();

@@ -11,10 +11,8 @@ export async function getMessages(req, res) {
     const userId = Number(req.query.userId);
 
     if (
-      !Number.isInteger(conversationId) ||
-      conversationId <= 0 ||
-      !Number.isInteger(userId) ||
-      userId <= 0
+      !Number.isInteger(conversationId) || conversationId <= 0 ||
+      !Number.isInteger(userId) || userId <= 0
     ) {
       return res.status(400).json({
         success: false,
@@ -23,10 +21,8 @@ export async function getMessages(req, res) {
     }
 
     const [participant] = await db.execute(
-      `SELECT id
-       FROM conversation_participants
-       WHERE conversation_id = ?
-       AND user_id = ?`,
+      `SELECT id FROM conversation_participants
+       WHERE conversation_id = ? AND user_id = ?`,
       [conversationId, userId]
     );
 
@@ -43,6 +39,7 @@ export async function getMessages(req, res) {
         m.conversation_id,
         m.sender_id,
         m.content,
+        m.type,
         m.created_at,
         u.name AS sender_name
        FROM messages m
@@ -60,7 +57,6 @@ export async function getMessages(req, res) {
 
   } catch (error) {
     console.error("Erreur getMessages :", error);
-
     return res.status(500).json({
       success: false,
       message: "Erreur lors de la récupération des messages."
@@ -69,7 +65,7 @@ export async function getMessages(req, res) {
 }
 
 // ========================================
-// 2. ENVOYER UN MESSAGE
+// 2. ENVOYER UN MESSAGE TEXTE OU VOCAL
 // ========================================
 
 export async function sendMessage(req, res) {
@@ -80,33 +76,53 @@ export async function sendMessage(req, res) {
     const idSender = Number(senderId);
 
     if (
-      !Number.isInteger(idConversation) ||
-      idConversation <= 0 ||
-      !Number.isInteger(idSender) ||
-      idSender <= 0 ||
-      typeof content !== "string" ||
-      !content.trim()
+      !Number.isInteger(idConversation) || idConversation <= 0 ||
+      !Number.isInteger(idSender) || idSender <= 0
     ) {
       return res.status(400).json({
         success: false,
-        message: "Veuillez fournir des informations valides."
+        message: "Identifiants invalides."
       });
     }
 
-    const cleanContent = content.trim();
+    const audioFile = req.files?.audio?.[0];
+    const attachedFile = req.files?.file?.[0];
 
-    if (cleanContent.length > 5000) {
+    const type = audioFile ? "audio" : attachedFile ? "file" : "text";
+    const uploadedFile = audioFile || attachedFile;
+
+    if (audioFile && !audioFile.mimetype.startsWith("audio/")) {
       return res.status(400).json({
         success: false,
-        message: "Le message ne doit pas dépasser 5000 caractères."
+        message: "Le fichier doit être un fichier audio."
       });
+    }
+
+    let cleanContent;
+
+    if (type === "audio" || type === "file") {
+      cleanContent = `/uploads/audio/${uploadedFile.filename}`;
+    } else {
+      if (typeof content !== "string" || !content.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Veuillez saisir un message."
+        });
+      }
+
+      cleanContent = content.trim();
+
+      if (cleanContent.length > 5000) {
+        return res.status(400).json({
+          success: false,
+          message: "Le message ne doit pas dépasser 5000 caractères."
+        });
+      }
     }
 
     const [participant] = await db.execute(
-      `SELECT id
-       FROM conversation_participants
-       WHERE conversation_id = ?
-       AND user_id = ?`,
+      `SELECT id FROM conversation_participants
+       WHERE conversation_id = ? AND user_id = ?`,
       [idConversation, idSender]
     );
 
@@ -119,9 +135,9 @@ export async function sendMessage(req, res) {
 
     const [result] = await db.execute(
       `INSERT INTO messages
-       (conversation_id, sender_id, content)
-       VALUES (?, ?, ?)`,
-      [idConversation, idSender, cleanContent]
+       (conversation_id, sender_id, content, type)
+       VALUES (?, ?, ?, ?)`,
+      [idConversation, idSender, cleanContent, type]
     );
 
     const [messages] = await db.execute(
@@ -130,6 +146,7 @@ export async function sendMessage(req, res) {
         m.conversation_id,
         m.sender_id,
         m.content,
+        m.type,
         m.created_at,
         u.name AS sender_name
        FROM messages m
@@ -139,7 +156,6 @@ export async function sendMessage(req, res) {
     );
 
     const newMessage = messages[0];
-
     const io = req.app.get("io");
 
     if (io) {
@@ -148,10 +164,8 @@ export async function sendMessage(req, res) {
         .emit("message:receive", newMessage);
 
       const [participants] = await db.execute(
-        `SELECT user_id
-         FROM conversation_participants
-         WHERE conversation_id = ?
-         AND user_id != ?`,
+        `SELECT user_id FROM conversation_participants
+         WHERE conversation_id = ? AND user_id != ?`,
         [idConversation, idSender]
       );
 
@@ -173,7 +187,6 @@ export async function sendMessage(req, res) {
 
   } catch (error) {
     console.error("Erreur sendMessage :", error);
-
     return res.status(500).json({
       success: false,
       message: "Erreur lors de l'envoi du message."

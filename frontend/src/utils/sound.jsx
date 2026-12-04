@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 
 let audioCtx = null;
 
-export async function playNotificationSound(url = " C:\Projetcs\Brief Mini Chat\mini_chat_app\frontend\public\sounds\mixkit-bell-notification-933.mp33") {
+export async function playNotificationSound(url = "/sounds/mixkit-bell-notification-933.mp3") {
   try {
     const audio = new Audio(url);
     await audio.play();

@@ -48,7 +48,8 @@ export async function register(req, res) {
             message: "Inscription réussie !",
             user: {
                 id: result.insertId,
-                name: cleanName
+                name: cleanName,
+                photo: null
             }
         });
 
@@ -65,7 +66,7 @@ export async function register(req, res) {
 export async function getUsers(req, res) {
     try {
         const [users] = await db.execute(
-            `SELECT id, name, created_at
+            `SELECT id, name, photo, created_at
              FROM users
              ORDER BY name ASC`
         );
@@ -99,7 +100,7 @@ export async function getUser(req, res) {
         }
 
         const [users] = await db.execute(
-            `SELECT id, name, created_at
+            `SELECT id, name, photo, created_at
              FROM users
              WHERE id = ?`,
             [userId]
@@ -140,7 +141,7 @@ export async function login(req, res) {
         }
 
         const [users] = await db.execute(
-            "SELECT id, name, password FROM users WHERE name = ?",
+            "SELECT id, name, password, photo FROM users WHERE name = ?",
             [name.trim()]
         );
 
@@ -173,7 +174,8 @@ export async function login(req, res) {
             token,
             user: {
                 id: user.id,
-                name: user.name
+                name: user.name,
+                photo: user.photo
             }
         });
 
@@ -185,3 +187,37 @@ export async function login(req, res) {
         });
     }
 }
+// MODIFIER LA PHOTO DE PROFIL
+export const updateProfilePhoto = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Aucune photo sélectionnée."
+      });
+    }
+
+    const photo = `/uploads/profiles/${req.file.filename}`;
+
+    const [result] = await db.execute(
+        "UPDATE users SET photo = ? WHERE id = ?",
+        [photo, Number(userId)]
+    );
+
+    console.log("Photo enregistrée :", result.affectedRows, photo);
+
+    res.json({
+      success: true,
+      message: "Photo de profil mise à jour.",
+      photo
+    });
+  } catch (error) {
+    console.error("Erreur photo de profil :", error);
+    res.status(500).json({
+      success: false,
+      message: "Erreur lors de la mise à jour de la photo."
+    });
+  }
+};
