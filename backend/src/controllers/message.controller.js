@@ -40,6 +40,7 @@ export async function getMessages(req, res) {
         m.sender_id,
         m.content,
         m.type,
+        m.status,
         m.created_at,
         u.name AS sender_name
        FROM messages m
@@ -147,6 +148,7 @@ export async function sendMessage(req, res) {
         m.sender_id,
         m.content,
         m.type,
+        m.status,
         m.created_at,
         u.name AS sender_name
        FROM messages m
@@ -157,6 +159,7 @@ export async function sendMessage(req, res) {
 
     const newMessage = messages[0];
     const io = req.app.get("io");
+    console.log("Socket IO disponible :", !!io);
 
     if (io) {
       io.to(`conversation:${idConversation}`)

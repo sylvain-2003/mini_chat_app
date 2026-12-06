@@ -5,6 +5,7 @@ import {
   Phone,
   Video,
   Mail,
+  Check,
   CheckCheck,
   FileText,
   Download,
@@ -159,12 +160,14 @@ const ChatRoomDayal = ({
       alert("Impossible d'accepter l'appel. Vérifie les autorisations.");
     }
   };
-  const endCall = () => {
+  const endCall = (notifyRemote = true) => {
     const targetId = incomingCall?.from || activeContact.id;
 
-    callSocketRef.current?.emit('call:end', {
-      to: targetId,
-    });
+    if (notifyRemote) {
+      callSocketRef.current?.emit('call:end', {
+        to: targetId,
+      });
+    }
 
     peerConnectionRef.current?.close();
     peerConnectionRef.current = null;
@@ -177,61 +180,65 @@ const ChatRoomDayal = ({
     setCallStatus('idle');
     setCallType(null);
   };
+  const handleIncomingCall = ({ from, offer, type }) => {
+    setIncomingCall({ from, offer, type });
+    setCallStatus('incoming');
+  };
+
+  const handleIceCandidate = async ({ candidate }) => {
+    const peer = peerConnectionRef.current;
+
+    if (peer && peer.remoteDescription) {
+      await peer.addIceCandidate(new RTCIceCandidate(candidate));
+    } else {
+      pendingCandidatesRef.current.push(candidate);
+    }
+  };
+
+  const handleCallAnswered = async ({ answer }) => {
+    const peer = peerConnectionRef.current;
+    if (!peer) return;
+
+    await peer.setRemoteDescription(
+      new RTCSessionDescription(answer)
+    );
+
+    for (const candidate of pendingCandidatesRef.current) {
+      await peer.addIceCandidate(new RTCIceCandidate(candidate));
+    }
+
+    pendingCandidatesRef.current = [];
+    setCallStatus('connected');
+  };
   useEffect(() => {
     if (!currentUser?.id) return;
 
     const socket = io('http://localhost:5000');
     callSocketRef.current = socket;
+    socket.on('message:status', ({ messageId, status }) => {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === messageId ? { ...msg, status } : msg
+        )
+      );
+    });
 
     socket.on('connect', () => {
       socket.emit('user:join', currentUser.id);
     });
-
-    return () => {
-      socket.disconnect();
-      callSocketRef.current = null;
-    };
-  }, [currentUser?.id]);
-  useEffect(() => {
-    const socket = callSocketRef.current;
-    if (!socket) return;
-
-    const handleIncomingCall = ({ from, offer, type }) => {
-      setIncomingCall({ from, offer, type });
-      setCallStatus('incoming');
-    };
-    const handleIceCandidate = async (candidate) => {
-      const peer = peerConnectionRef.current;
-
-      if (peer && peer.remoteDescription) {
-        await peer.addIceCandidate(new RTCIceCandidate(candidate));
-      } else {
-        pendingCandidatesRef.current.push(candidate);
-      }
-    };
-    const handleCallAnswered = async ({ answer }) => {
-      const peer = peerConnectionRef.current;
-      if (!peer) return;
-
-      await peer.setRemoteDescription(
-        new RTCSessionDescription(answer)
-      );
-
-      for (const candidate of pendingCandidatesRef.current) {
-        await peer.addIceCandidate(new RTCIceCandidate(candidate));
-      }
-      pendingCandidatesRef.current = [];
-
-      setCallStatus('connected');
-    };
-
-    socket.on('call:incoming', handleIncomingCall);
-    socket.on('call:ice-candidate', handleIceCandidate);
-    socket.on('call:answered', handleCallAnswered);
+    socket.on('call:incoming', handleIncomingCall)
+    socket.on('call:ice-candidate', handleIceCandidate)
+    socket.on('call:answered', handleCallAnswered) 
+    socket.on('call:ended', () => {
+      endCall(false)
+    })
     return () => {
       socket.off('call:incoming', handleIncomingCall);
       socket.off('call:ice-candidate', handleIceCandidate);
       socket.off('call:answered', handleCallAnswered);
+      socket.off('call:ended');
+      socket.disconnect();
+      callSocketRef.current = null;
     };
   }, [currentUser?.id]);
   const isSubscribed = Boolean(currentUser);
@@ -271,6 +278,19 @@ const ChatRoomDayal = ({
       setMessages(conversation.messages);
     }
   }, [conversation?.messages]);
+  useEffect(() => {
+  const socket = callSocketRef.current;
+    if (!socket?.connected || !activeContact.id) return;
+
+    messages.forEach((msg) => {
+      if (msg.sender === 'other' && msg.id) {
+        socket.emit('message:read', {
+          messageId: msg.id,
+          senderId: activeContact.id
+        });
+      }
+    });
+  }, [messages, activeContact.id]);
   const messagesEndRef = useRef(null);
   const startRecording = async () => {
     try {
@@ -364,6 +384,7 @@ const ChatRoomDayal = ({
       text: trimmed,
       time: currentTime,
       read: false,
+      status: 'sent',
       isFirstMessage: messages.length === 0,
     };
 
@@ -386,7 +407,8 @@ const ChatRoomDayal = ({
         hour: '2-digit',
         minute: '2-digit'
       }),
-      read: false
+      read: false,
+      status: 'sent'
     };
 
     try {
@@ -415,7 +437,8 @@ const ChatRoomDayal = ({
         hour: '2-digit',
         minute: '2-digit'
       }),
-      read: false
+      read: false,
+      status: 'sent'
     };
 
     try {
@@ -623,19 +646,27 @@ const ChatRoomDayal = ({
         )}
         <audio ref={remoteAudioRef} autoPlay />
 
-        {(callType === 'video' || incomingCall?.type === 'video') && (
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            muted
-            style={{ width: '100%', maxWidth: '320px', borderRadius: '12px' }}
-          />
-        )}
         {callStatus !== 'idle' && (
-          <button type="button" onClick={endCall}>
-            Terminer l'appel
-          </button>
+          <div className="video-call-stage">
+            {(callType === 'video' || incomingCall?.type === 'video') && (
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className="remote-video"
+              />
+            )}
+
+            <button
+              type="button"
+              className="end-call-btn"
+              onClick={endCall}
+            >
+              <Phone size={18} />
+              Terminer l'appel
+            </button>
+          </div>
         )}
         <main className="chat-messages-area">
           {messages.length > 0 && (
@@ -658,10 +689,17 @@ const ChatRoomDayal = ({
                     {msg.sender === 'me' && (
                       <div className="msg-meta-inside">
                         <span>{msg.time}</span>
-                        <CheckCheck
-                          size={15}
-                          className={msg.read ? 'check-read' : 'check-sent'}
-                        />
+                        {msg.status === 'sent' && (
+                          <Check size={15} className="check-sent" />
+                        )}
+
+                        {msg.status === 'delivered' && (
+                          <CheckCheck size={15} className="check-sent" />
+                        )}
+
+                        {msg.status === 'read' && (
+                          <CheckCheck size={15} className="check-read" />
+                        )}
                       </div>
                     )}
                   </div>
@@ -696,10 +734,9 @@ const ChatRoomDayal = ({
                     </div>
                     <div className="msg-meta-inside">
                       <span>{msg.time}</span>
-                      <CheckCheck
-                        size={15}
-                        className={msg.read ? 'check-read' : 'check-sent'}
-                      />
+                      {msg.status === 'sent' && <Check size={15} className="check-sent" />}
+                      {msg.status === 'delivered' && <CheckCheck size={15} className="check-sent" />}
+                      {msg.status === 'read' && <CheckCheck size={15} className="check-read" />}
                     </div>
                   </div>
                 )}
@@ -713,10 +750,11 @@ const ChatRoomDayal = ({
                     <div className="msg-meta-inside">
                       <span>{msg.time}</span>
                       {msg.sender === 'me' && (
-                        <CheckCheck
-                          size={15}
-                          className={msg.read ? 'check-read' : 'check-sent'}
-                        />
+                        <>
+                          {msg.status === 'sent' && <Check size={15} className="check-sent" />}
+                          {msg.status === 'delivered' && <CheckCheck size={15} className="check-sent" />}
+                          {msg.status === 'read' && <CheckCheck size={15} className="check-read" />}
+                        </>
                       )}
                     </div>
                   </div>

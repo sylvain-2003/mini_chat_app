@@ -1,3 +1,4 @@
+
 import {
   getUsers,
   createConversation,
@@ -43,6 +44,7 @@ function App() {
   const [showRegisterForm, setShowRegisterForm] = useState(false)
   const [messages, setMessages] = useState([])
   const [socket, setSocket] = useState(null)
+  
   const handleProfilePhotoChange = async (file) => {
     try {
       const photo = await updateProfilePhoto(currentUser.id, file);
@@ -99,6 +101,14 @@ function App() {
     if (!socket) return
 
     const handleReceiveMessage = (newMessage) => {
+      if (Number(newMessage.sender_id) !== Number(currentUser.id)) {
+        console.log('Message reçu, accusé envoyé :', newMessage.id)
+
+        socket.emit('message:delivered', {
+          messageId: newMessage.id,
+          senderId: newMessage.sender_id
+        })
+      }
       if (
         Number(newMessage.conversation_id) !== Number(conversationId)
       ) return
@@ -113,9 +123,18 @@ function App() {
     }
 
     socket.on('message:receive', handleReceiveMessage)
-
+    socket.on('message:status', ({ messageId, status }) => {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          Number(msg.id) === Number(messageId)
+            ? { ...msg, status }
+            : msg
+        )
+      )
+    })
     return () => {
       socket.off('message:receive', handleReceiveMessage)
+      socket.off('message:status')
     }
   }, [socket, conversationId])
     useEffect(() => {
@@ -174,7 +193,8 @@ function App() {
                   minute: '2-digit'
                 })
               : '',
-            read: false
+            read: false,
+            status: msg.status || 'sent'
           }))
         : []
   }))
@@ -200,7 +220,8 @@ function App() {
           minute: '2-digit'
         })
       : '',
-    read: false
+    read: false,
+    status: msg.status || 'sent'
   }))
   useEffect(() => {
   getUsers()

@@ -35,7 +35,6 @@ export async function getConversations(req, res) {
         c.id AS conversation_id,
         u.id AS user_id,
         u.name AS user_name,
-        u.email AS email,
         u.photo,
 
         (

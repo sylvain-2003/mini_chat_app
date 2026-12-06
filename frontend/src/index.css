@@ -2452,12 +2452,68 @@
   margin-top: 24px;
 }
 
+/* Zone d'appel vidéo */
+.video-call-stage {
+  position: relative;
+  width: 100%;
+  min-height: 380px;
+  padding: 20px;
+  background: #111827;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  border-radius: 16px;
+  box-sizing: border-box;
+}
 
+.end-call-btn {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 25px;
+  border: none;
+  border-radius: 30px;
+  background: #ef4444;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
 
+/* Vidéo de l'interlocuteur */
+.remote-video {
+  width: 100%;
+  max-width: 750px;
+  height: 420px;
+  object-fit: cover;
+  background: #000;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
 
+.end-call-btn:hover {
+  background: #dc2626;
+  transform: scale(1.04);
+}
 
+@media (max-width: 600px) {
+  .video-call-stage {
+    min-height: 300px;
+    padding: 12px;
+  }
 
-
+  .remote-video {
+    height: 260px;
+  }
+}
 
 
 
