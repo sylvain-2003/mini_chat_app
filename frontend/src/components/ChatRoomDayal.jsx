@@ -262,6 +262,8 @@ const ChatRoomDayal = ({
     iconType: conversation?.iconType || null,
     online: conversation?.online ?? true,
   };
+  console.log('Contact actif :', activeContact);
+  console.log('Email du contact :', activeContact.email);
 
   const [newMessage, setNewMessage] = useState('');
   const [isRecording, setIsRecording] = useState(false);

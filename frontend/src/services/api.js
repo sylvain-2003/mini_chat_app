@@ -1,15 +1,13 @@
-const API_URL = 'http://localhost:5000/api'
-
+const API_URL = 'http://10.0.10.144:5000/api';
 // INSCRIPTION
-export async function registerUser(name, password) {
+export async function registerUser(name, password, email) {
   const response = await fetch(`${API_URL}/auth/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ name, password })
+    body: JSON.stringify({ name, password, email })
   })
-
   const data = await response.json()
 
   if (!response.ok) {

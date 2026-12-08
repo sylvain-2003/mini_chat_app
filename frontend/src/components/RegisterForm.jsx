@@ -21,6 +21,7 @@ const RegisterForm = ({ initialTab = 'login', onLogin, onRegisterSuccess,onCance
   const [activeTab, setActiveTab] = useState(initialTab); // 'login' | 'register'
   const [fullName, setFullName] = useState('');
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [passwordOrOtp, setPasswordOrOtp] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -62,7 +63,11 @@ const RegisterForm = ({ initialTab = 'login', onLogin, onRegisterSuccess,onCance
 
     try {
       if (activeTab === 'register') {
-        const data = await registerUser(name.trim(), passwordOrOtp);
+        const data = await registerUser(
+        name.trim(),
+        passwordOrOtp,
+        email.trim()
+      );
 
         setSuccessMsg('Compte créé avec succès ! Connecte-toi maintenant.');
         setPasswordOrOtp('');
@@ -191,7 +196,27 @@ const RegisterForm = ({ initialTab = 'login', onLogin, onRegisterSuccess,onCance
                 />
               </div>
             </div>
+            {activeTab === 'register' && (
+              <div className="form-group">
+                <div className="label-row">
+                  <label htmlFor="email">
+                    Adresse e-mail <span className="required">*</span>
+                  </label>
+                </div>
 
+                <div className="input-wrapper">
+                  <AtSign size={18} className="input-icon-left" />
+                  <input
+                    id="email"
+                    type="email"
+                    placeholder="exemple@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            )}
             <div className="form-group">
               <div className="label-row">
                 <label htmlFor="password">

@@ -4,43 +4,50 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
 // 1. INSCRIPTION D'UN UTILISATEUR
+
 export async function register(req, res) {
     try {
-        const { name, password } = req.body;
+        const { name, password, email } = req.body;
 
-        if (!name?.trim() || !password) {
+        if (!name?.trim() || !password || !email?.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "Le nom et le mot de passe sont obligatoires."
+                message: "Le nom, l'adresse e-mail et le mot de passe sont obligatoires."
             });
         }
 
         const cleanName = name.trim();
+        const cleanEmail = email.trim().toLowerCase();
 
-        if (cleanName.length > 100 || password.length < 8) {
+        if (
+            cleanName.length > 100 ||
+            password.length < 8 ||
+            cleanEmail.length > 255 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+        ) {
             return res.status(400).json({
                 success: false,
-                message: "Nom invalide ou mot de passe trop court (8 caractères minimum)."
+                message: "Nom, adresse e-mail ou mot de passe invalide."
             });
         }
 
         const [existingUsers] = await db.execute(
-            "SELECT id FROM users WHERE name = ?",
-            [cleanName]
+            "SELECT id FROM users WHERE name = ? OR email = ?",
+            [cleanName, cleanEmail]
         );
 
         if (existingUsers.length > 0) {
             return res.status(409).json({
                 success: false,
-                message: "Ce nom est déjà utilisé."
+                message: "Ce nom ou cette adresse e-mail est déjà utilisé."
             });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const [result] = await db.execute(
-            "INSERT INTO users (name, password) VALUES (?, ?)",
-            [cleanName, hashedPassword]
+            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
+            [cleanName, cleanEmail, hashedPassword]
         );
 
         return res.status(201).json({
@@ -49,6 +56,7 @@ export async function register(req, res) {
             user: {
                 id: result.insertId,
                 name: cleanName,
+                email: cleanEmail,
                 photo: null
             }
         });
@@ -62,14 +70,15 @@ export async function register(req, res) {
     }
 }
 
+
 // 2. AFFICHER TOUS LES UTILISATEURS
 export async function getUsers(req, res) {
     try {
         const [users] = await db.execute(
-            `SELECT id, name, photo, created_at
-             FROM users
-             ORDER BY name ASC`
-        );
+        `SELECT id, name, email, photo, created_at
+        FROM users
+        ORDER BY name ASC`
+    );
 
         return res.status(200).json({
             success: true,
@@ -100,7 +109,7 @@ export async function getUser(req, res) {
         }
 
         const [users] = await db.execute(
-            `SELECT id, name, photo, created_at
+            `SELECT id, name, email, photo, created_at
              FROM users
              WHERE id = ?`,
             [userId]
@@ -141,7 +150,7 @@ export async function login(req, res) {
         }
 
         const [users] = await db.execute(
-            "SELECT id, name, password, photo FROM users WHERE name = ?",
+            "SELECT id, name, email, password, photo FROM users WHERE name = ?",
             [name.trim()]
         );
 
@@ -175,6 +184,7 @@ export async function login(req, res) {
             user: {
                 id: user.id,
                 name: user.name,
+                email: user.email,
                 photo: user.photo
             }
         });

@@ -157,12 +157,16 @@ function App() {
       socket.off('message:notification', handleNotification)
     }
   }, [socket, currentUser])
+  console.log("Liste des utilisateurs :", users);
   const formattedConversations = conversations.map((conv) => ({
     id: conv.conversation_id,
     userId: conv.user_id,
     title: conv.user_name,
     name: conv.user_name,
     photo: conv.photo,
+    email: users.find(
+      (user) => Number(user.id) === Number(conv.user_id)
+    )?.email || '',
     category: 'direct',
     type: 'direct',
     preview: conv.last_message || 'Nouvelle discussion',
@@ -225,9 +229,11 @@ function App() {
   }))
   useEffect(() => {
   getUsers()
-    .then(setUsers)
-    .catch((error) => console.error(error))
-
+    .then((data) => {
+      console.log("Résultat de getUsers :", data);
+      setUsers(data);
+    })
+  .catch((error) => console.error("Erreur getUsers :", error));
   if (currentUser) {
     getConversations(currentUser.id)
       .then(setConversations)

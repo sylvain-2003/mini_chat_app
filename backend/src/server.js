@@ -12,9 +12,9 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: process.env.FRONTEND_URL || "http://localhost:5173",
-        methods: ["GET", "POST", "PUT", "DELETE"],
-        credentials: true
+    origin: true,
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true
     }
 });
 
@@ -30,8 +30,9 @@ async function startServer() {
         process.exit(1);
     }
 
-    server.listen(PORT, () => {
-        console.log(`Serveur Mini Chat lancé sur http://localhost:${PORT}`);
+    server.listen(PORT, "0.0.0.0", () => {
+        console.log(`Serveur Mini Chat lancé sur le port ${PORT}`);
+        console.log(`Adresse réseau : http://10.0.10.138:${PORT}`);
     });
 }
 
