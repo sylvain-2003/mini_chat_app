@@ -1,7 +1,7 @@
 const API_URL = 'https://mini-chat-app-koi7.onrender.com';
 // INSCRIPTION
 export async function registerUser(name, password, email) {
-  const response = await fetch(`${API_URL}/auth/register`, {
+  const response = await fetch(`${API_URL}/api/auth/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -19,7 +19,7 @@ export async function registerUser(name, password, email) {
 
 // CONNEXION
 export async function loginUser(name, password) {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  const response = await fetch(`${API_URL}/api/auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -40,7 +40,7 @@ export async function loginUser(name, password) {
 
 // UTILISATEURS
 export async function getUsers() {
-  const response = await fetch(`${API_URL}/users`)
+  const response = await fetch(`${API_URL}/api/users`)
 
   if (!response.ok) {
     throw new Error('Impossible de récupérer les utilisateurs')
@@ -54,7 +54,7 @@ export async function getUsers() {
 export async function createConversation(userId, otherUserId) {
   const token = localStorage.getItem('token')
 
-  const response = await fetch(`${API_URL}/conversations`, {
+  const response = await fetch(`${API_URL}/api/conversations`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -88,7 +88,7 @@ export async function getMessages(conversationId, userId) {
 
 // RÉCUPÉRER LES CONVERSATIONS
 export async function getConversations(userId) {
-  const response = await fetch(`${API_URL}/conversations/${userId}`)
+  const response = await fetch(`${API_URL}/api/conversations/${userId}`)
 
   const data = await response.json()
 
@@ -107,7 +107,7 @@ export async function sendAudioMessage(conversationId, senderId, audioBlob) {
   formData.append('senderId', senderId);
   formData.append('audio', audioBlob, 'vocal.webm');
 
-  const response = await fetch(`${API_URL}/messages`, {
+  const response = await fetch(`${API_URL}/api/messages`, {
     method: 'POST',
     body: formData
   });
@@ -128,7 +128,7 @@ export async function sendFileMessage(conversationId, senderId, file) {
   formData.append('senderId', senderId);
   formData.append('file', file);
 
-  const response = await fetch(`${API_URL}/messages`, {
+  const response = await fetch(`${API_URL}/api/messages`, {
     method: 'POST',
     body: formData
   });
@@ -147,7 +147,7 @@ export async function updateProfilePhoto(userId, file) {
   const formData = new FormData();
   formData.append('photo', file);
 
-  const response = await fetch(`${API_URL}/users/${userId}/photo`, {
+  const response = await fetch(`${API_URL}/api/users/${userId}/photo`, {
     method: 'PATCH',
     body: formData
   });
@@ -162,7 +162,7 @@ export async function updateProfilePhoto(userId, file) {
 }
 // RÉCUPÉRER LE PROFIL D'UN UTILISATEUR
 export async function getUser(userId) {
-  const response = await fetch(`${API_URL}/users/${userId}`);
+  const response = await fetch(`${API_URL}/api/users/${userId}`);
   const data = await response.json();
 
   if (!response.ok) {
