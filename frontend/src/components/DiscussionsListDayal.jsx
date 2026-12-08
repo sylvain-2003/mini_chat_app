@@ -237,7 +237,7 @@ const DiscussionsListDayal = ({
                 src={
                   photoPreview ||
                   (currentUser?.photo
-                    ? `http://localhost:5000${currentUser.photo}`
+                    ? `https://mini-chat-app-koi7.onrender.com${currentUser.photo}`
                     : 'https://placehold.co/100x100?text=Photo')
                 }
                 alt="Photo de profil"

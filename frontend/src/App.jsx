@@ -76,7 +76,7 @@ function App() {
   useEffect(() => {
     if (!currentUser) return
 
-    const newSocket = io('http://localhost:5000')
+    const newSocket = io('https://mini-chat-app-koi7.onrender.com')
 
     newSocket.on('connect', () => {
       console.log('Socket connecté :', newSocket.id)
@@ -183,10 +183,10 @@ function App() {
             type: msg.type || 'text',
             text: msg.type === 'text' || !msg.type ? msg.content : '',
             audioUrl: msg.type === 'audio'
-              ? `http://localhost:5000${msg.content}`
+              ? `https://mini-chat-app-koi7.onrender.com${msg.content}`
               : null,
             fileUrl: msg.type === 'file'
-              ? `http://localhost:5000${msg.content}`
+              ? `https://mini-chat-app-koi7.onrender.com${msg.content}`
               : null,
             fileName: msg.type === 'file'
               ? msg.content.split('/').pop()
@@ -210,10 +210,10 @@ function App() {
     type: msg.type || 'text',
     text: msg.type === 'text' || !msg.type ? msg.content : '',
     audioUrl: msg.type === 'audio'
-      ? `http://localhost:5000${msg.content}`
+      ? `https://mini-chat-app-koi7.onrender.com${msg.content}`
       : null,
     fileUrl: msg.type === 'file'
-      ? `http://localhost:5000${msg.content}`
+      ? `http://localhosthttps://mini-chat-app-koi7.onrender.com:5000${msg.content}`
       : null,
     fileName: msg.type === 'file'
       ? msg.content.split('/').pop()
@@ -247,7 +247,7 @@ function App() {
   if (!message.trim() || !conversationId) return
 
     try {
-      const response = await fetch('http://localhost:5000/api/messages', {
+      const response = await fetch('https://mini-chat-app-koi7.onrender.com/api/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -296,7 +296,7 @@ function App() {
           messageObj.audioBlob
         )
       } else {
-        const response = await fetch('http://localhost:5000/api/messages', {
+        const response = await fetch('https://mini-chat-app-koi7.onrender.com/api/messages', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'

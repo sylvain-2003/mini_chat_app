@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { MessageCircle, User, Lock, Eye, EyeOff } from 'lucide-react'
 import './AuthForm.css'
 
-const API_URL = 'http://localhost:5000/api/auth'
+const API_URL = 'https://mini-chat-app-koi7.onrender.com/api/auth'
 
 function AuthForm({ onLogin, onRegisterSuccess, onCancel }) {
   const [isRegister, setIsRegister] = useState(Boolean(onRegisterSuccess))

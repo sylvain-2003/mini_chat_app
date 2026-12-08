@@ -213,7 +213,7 @@ const ChatRoomDayal = ({
   useEffect(() => {
     if (!currentUser?.id) return;
 
-    const socket = io('http://localhost:5000');
+    const socket = io('https://mini-chat-app-koi7.onrender.com');
     callSocketRef.current = socket;
     socket.on('message:status', ({ messageId, status }) => {
       setMessages((prev) =>
@@ -256,7 +256,7 @@ const ChatRoomDayal = ({
     role: conversation?.role || conversation?.badge || '',
     email: conversation?.email || '',
     avatar: conversation?.photo
-  ? `http://localhost:5000${conversation.photo}`
+  ? `https://mini-chat-app-koi7.onrender.com${conversation.photo}`
   : DEFAULT_AVATAR,
     type: conversation?.type || 'direct', // 'direct' | 'channel'
     iconType: conversation?.iconType || null,
@@ -550,7 +550,7 @@ const ChatRoomDayal = ({
             <img
               src={
                   currentUser?.photo
-                    ? `http://localhost:5000${currentUser.photo}`
+                    ? `https://mini-chat-app-koi7.onrender.com${currentUser.photo}`
                     : DEFAULT_AVATAR
                 }
               alt="Profil utilisateur"
