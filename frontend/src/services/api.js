@@ -1,4 +1,4 @@
-const API_URL = 'http://10.0.10.144:5000/api';
+const API_URL = 'https://mini-chat-app-koi7.onrender.com';
 // INSCRIPTION
 export async function registerUser(name, password, email) {
   const response = await fetch(`${API_URL}/auth/register`, {
