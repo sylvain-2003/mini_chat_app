@@ -26,7 +26,11 @@ export async function testConnection() {
     try {
         connection = await db.getConnection();
         console.log("Connexion TiDB réussie !");
-        console.log("Base de données :", process.env.DB_NAME);
+        console.log("DB_NAME reçu :", JSON.stringify(process.env.DB_NAME));
+
+        const [rows] = await connection.query("SELECT DATABASE() AS db");
+        console.log("Base réellement utilisée :", rows[0].db);
+
         return true;
     } catch (error) {
         console.error("Erreur MySQL :", error.message);
