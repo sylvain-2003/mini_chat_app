@@ -75,7 +75,7 @@ export async function createConversation(userId, otherUserId) {
 // MESSAGES
 export async function getMessages(conversationId, userId) {
   const response = await fetch(
-    `${API_URL}/messages/${conversationId}?userId=${userId}`
+    `${API_URL}/api/messages/${conversationId}?userId=${userId}`
   )
 
   if (!response.ok) {
